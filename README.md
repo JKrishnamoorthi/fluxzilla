@@ -10,25 +10,11 @@ Install from PyPI (when published):
 pip install fluxzilla
 ```
 
-Install directly from a GitHub repository (replace <GITHUB_USER> with your username):
-
-```bash
-# Install from the default branch (https)
-pip install git+https://github.com/<GITHUB_USER>/fluxzilla.git
-
-# Install from a specific branch or tag
-pip install git+https://github.com/<GITHUB_USER>/fluxzilla.git@main
-
-# SSH variant
-pip install git+ssh://git@github.com/<GITHUB_USER>/fluxzilla.git
-
-# Install in editable/development mode from GitHub
-pip install -e git+https://github.com/<GITHUB_USER>/fluxzilla.git#egg=fluxzilla
-```
-
 To install from source for development:
 
 ```bash
+git clone https://github.com/JKrishnamoorthi/fluxzilla.git
+cd fluxzilla
 python -m pip install -e .
 ```
 
@@ -41,7 +27,7 @@ python -m pip install -e .
 **Quick usage**
 
 ```python
-from fluxzilla import get, get_locations
+from fluxzilla import get_flux, get_locations
 import numpy as np
 
 # Scalar example (use keyword args to avoid confusion)
