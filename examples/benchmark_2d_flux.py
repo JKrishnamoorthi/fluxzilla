@@ -5,7 +5,7 @@ import time
 
 import numpy as np
 
-from fluxzilla import get
+from fluxzilla import get_flux
 
 
 def benchmark_2d_flux(n_energy=100, n_coszen=100):
@@ -13,7 +13,7 @@ def benchmark_2d_flux(n_energy=100, n_coszen=100):
     coszens = np.linspace(-1, 1, n_coszen)
 
     start = time.perf_counter()
-    flux = get(
+    flux = get_flux(
                 energy=energies,
                 coszen=coszens,
                 flavor="numu",
