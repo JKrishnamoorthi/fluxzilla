@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fluxzilla"
+version = "0.1.0"
+description = "Atmospheric neutrino flux interpolation package"
+authors = [
+    {name = "Krishnamoorthi J"}
+]
+readme = "README.md"
+requires-python = ">=3.9"
+
+dependencies = [
+    "numpy",
+    "scipy",
+    "h5py"
+]
+
+[tool.setuptools.package-data]
+fluxzilla = ["data/*.h5", "examples/*.ipynb"]
