@@ -25,32 +25,42 @@ class HondaFlux:
 
         self.pivot_energy = 25.0  # GeV
         
-    def _load_spline(self, location, solar, shield_key, flavor):
+    def _load_spline(self, location, solar, shield_key, flavor, azimuth=None):
 
-        key = (location, solar, shield_key, flavor)
+        key = (location, solar, shield_key, flavor, azimuth is not None)
         
         if key in self.cache:
 
             return self.cache[key]
         
         with h5.File(self.filename, "r") as f:
-            # HDF5 layout is location / solar / shield_key
-            base = f"{location}/{solar}/{shield_key}"
-            energy = f[f"{base}/energy"][:]
-            coszen = f[f"{base}/coszen"][:]
-            flux = f[f"{base}/{flavor}"][:]
-            
-            spline = build_spline(energy, coszen, flux)
+            table = "3d" if azimuth is not None else "2d"
+            base = f"{table}/{location}/{solar}/{shield_key}"
+
+            try:
+                energy = f[f"{base}/energy"][:]
+                coszen = f[f"{base}/coszen"][:]
+                flux = f[f"{base}/{flavor}"][:]
+                azimuth_grid = f[f"{base}/azimuth"][:] if azimuth is not None else None
+            except KeyError as exc:
+                raise ValueError(
+                    f"No {table} flux table available for location={location}, solar={solar}, shield_key={shield_key}"
+                ) from exc
+
+            spline = build_spline(energy, coszen, flux, azimuth=azimuth_grid)
             
             self.cache[key] = spline
             
         return spline
     
-    def _get_nominal_flux(self, energy, coszen, flavor, location, shield_key, solar):
+    def _get_nominal_flux(self, energy, coszen, flavor, location, shield_key, solar, azimuth=None):
 
-        spline = self._load_spline(location, solar, shield_key, flavor)
+        spline = self._load_spline(location, solar, shield_key, flavor, azimuth=azimuth)
 
-        return spline(energy, coszen)
+        if azimuth is None:
+            return spline(energy, coszen)
+
+        return spline(energy, coszen, azimuth)
     
     def _compute_sys_weight(self, energy, coszen, flavor):
 
@@ -78,7 +88,7 @@ class HondaFlux:
 
         return weight
     
-    def get_flux(self, energy, coszen, flavor, location=None, shield_key=None, solar=None):
+    def get_flux(self, energy, coszen, flavor, location=None, shield_key=None, solar=None, azimuth=None):
         
         if location is None:
             location = self.flux_config["location"]
@@ -94,7 +104,15 @@ class HondaFlux:
                 "Location, solar, and shield_key must be specified either in the flux_config or as arguments"
             )
         
-        nominal_flux = self._get_nominal_flux(energy, coszen, flavor, location, shield_key, solar)
+        nominal_flux = self._get_nominal_flux(
+            energy,
+            coszen,
+            flavor,
+            location,
+            shield_key,
+            solar,
+            azimuth=azimuth,
+        )
         
         weight = self._compute_sys_weight(energy, coszen, flavor)
 

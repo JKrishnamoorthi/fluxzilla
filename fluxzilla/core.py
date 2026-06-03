@@ -18,7 +18,7 @@ VALID_FLAVORS = ["numu", "numubar", "nue", "nuebar"]
 VALID_LOCATIONS = ['kamioka', 'gransasso', 'sudbury', 'frejus',
                    'ino', 'spl', 'pythasalmi', 'homestake', 'juno']
 
-def get_flux(energy, coszen, flavor, location, shield, solar):
+def get_flux(energy, coszen, flavor, location, shield, solar, azimuth=None):
     
     '''
     User function to get the interpolated flux for the given info
@@ -27,6 +27,7 @@ def get_flux(energy, coszen, flavor, location, shield, solar):
     ----------
     - energy: Neutrino energy in GeV, (float)
     - coszen: Cosine zenith of neutrino, (float)
+    - azimuth: Azimuth angle in degrees for 3D flux tables, (float or ndarray, optional)
     - flavor: Flavor of neutrino, (str)
     - location: Available neutrino facility site, (str)
     - shield: Natural shielding (Mountain), (bool)
@@ -46,6 +47,11 @@ def get_flux(energy, coszen, flavor, location, shield, solar):
 
         raise ValueError(
             "coszen must lie within [-1, 1]"
+        )
+
+    if azimuth is not None and np.any((np.asarray(azimuth) < 0) | (np.asarray(azimuth) > 360)):
+        raise ValueError(
+            "azimuth must lie within [0, 360]"
         )
         
     location = location.lower()
@@ -76,7 +82,15 @@ def get_flux(energy, coszen, flavor, location, shield, solar):
             f"Allowed values are: {VALID_FLAVORS}"
         )
 
-    return _get_flux().get_flux(energy=energy, coszen=coszen, flavor=flavor, location=location, shield_key=shield_key, solar=solar)
+    return _get_flux().get_flux(
+        energy=energy,
+        coszen=coszen,
+        flavor=flavor,
+        location=location,
+        shield_key=shield_key,
+        solar=solar,
+        azimuth=azimuth,
+    )
     
 def get_locations():
     

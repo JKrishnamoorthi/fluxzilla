@@ -20,6 +20,7 @@ def benchmark_2d_flux(n_energy=100, n_coszen=100):
                 location="ino",
                 shield=False,
                 solar="solmin",
+                azimuth=None,
             )
     elapsed = time.perf_counter() - start
 
