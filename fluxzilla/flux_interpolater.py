@@ -137,7 +137,7 @@ def build_spline(energy, coszen, flux, azimuth=None):
         # Guard against non-positive flux values before taking log10
         if np.any(flux <= 0):
             warnings.warn(
-                "Non-positive flux values detected; replacing with tiny positive values.",
+                "Non-positive flux values deteted; replacing with tiny postive values.",
                 RuntimeWarning,
             )
             tiny = np.finfo(float).tiny
