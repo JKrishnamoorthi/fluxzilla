@@ -12,3 +12,4 @@ fluxzilla.egg-info/requires.txt
 fluxzilla.egg-info/top_level.txt
 fluxzilla/data/HondaatmFlux.h5
 fluxzilla/data/__init__.py
+tests/test_manager_normalization.py

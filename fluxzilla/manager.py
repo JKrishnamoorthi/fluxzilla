@@ -1,4 +1,5 @@
 import h5py as h5
+import numpy as np
 
 from .flux_interpolater import build_spline
 
@@ -87,6 +88,27 @@ class HondaFlux:
             weight *= 1 - self.sys["nu_nubar_ratio"]
 
         return weight
+
+    def _normalize_pair(self, in1, in2, ratio_scale):
+
+        in1 = np.asarray(in1, dtype=float)
+        in2 = np.asarray(in2, dtype=float)
+
+        if np.all(in1 == 0.0) and np.all(in2 == 0.0):
+            return np.zeros_like(in1), np.zeros_like(in2)
+
+        orig_ratio = np.divide(
+            in1,
+            in2,
+            out=np.ones_like(in1, dtype=float),
+            where=in2 != 0,
+        )
+        orig_sum = in1 + in2
+        new = orig_sum / (1.0 + ratio_scale * orig_ratio)
+        out1 = ratio_scale * orig_ratio * new
+        out2 = new
+
+        return out1, out2
     
     def get_flux(self, energy, coszen, flavor, location=None, shield_key=None, solar=None, azimuth=None):
         
@@ -104,6 +126,110 @@ class HondaFlux:
                 "Location, solar, and shield_key must be specified either in the flux_config or as arguments"
             )
         
+        if flavor in ["nue", "numu"] and self.sys["nue_numu_ratio"] != 0.0:
+            nue_flux = self._get_nominal_flux(
+                energy,
+                coszen,
+                "nue",
+                location,
+                shield_key,
+                solar,
+                azimuth=azimuth,
+            ) * self._compute_sys_weight(energy, coszen, "nue")
+            numu_flux = self._get_nominal_flux(
+                energy,
+                coszen,
+                "numu",
+                location,
+                shield_key,
+                solar,
+                azimuth=azimuth,
+            ) * self._compute_sys_weight(energy, coszen, "numu")
+            out1, out2 = self._normalize_pair(
+                nue_flux,
+                numu_flux,
+                1.0 + self.sys["nue_numu_ratio"],
+            )
+            return out1 if flavor == "nue" else out2
+
+        if flavor in ["nuebar", "numubar"] and self.sys["nue_numu_ratio"] != 0.0:
+            nuebar_flux = self._get_nominal_flux(
+                energy,
+                coszen,
+                "nuebar",
+                location,
+                shield_key,
+                solar,
+                azimuth=azimuth,
+            ) * self._compute_sys_weight(energy, coszen, "nuebar")
+            numubar_flux = self._get_nominal_flux(
+                energy,
+                coszen,
+                "numubar",
+                location,
+                shield_key,
+                solar,
+                azimuth=azimuth,
+            ) * self._compute_sys_weight(energy, coszen, "numubar")
+            out1, out2 = self._normalize_pair(
+                nuebar_flux,
+                numubar_flux,
+                1.0 + self.sys["nue_numu_ratio"],
+            )
+            return out1 if flavor == "nuebar" else out2
+
+        if flavor in ["nue", "nuebar"] and self.sys["nu_nubar_ratio"] != 0.0:
+            nue_flux = self._get_nominal_flux(
+                energy,
+                coszen,
+                "nue",
+                location,
+                shield_key,
+                solar,
+                azimuth=azimuth,
+            ) * self._compute_sys_weight(energy, coszen, "nue")
+            nuebar_flux = self._get_nominal_flux(
+                energy,
+                coszen,
+                "nuebar",
+                location,
+                shield_key,
+                solar,
+                azimuth=azimuth,
+            ) * self._compute_sys_weight(energy, coszen, "nuebar")
+            out1, out2 = self._normalize_pair(
+                nue_flux,
+                nuebar_flux,
+                1.0 + self.sys["nu_nubar_ratio"],
+            )
+            return out1 if flavor == "nue" else out2
+
+        if flavor in ["numu", "numubar"] and self.sys["nu_nubar_ratio"] != 0.0:
+            numu_flux = self._get_nominal_flux(
+                energy,
+                coszen,
+                "numu",
+                location,
+                shield_key,
+                solar,
+                azimuth=azimuth,
+            ) * self._compute_sys_weight(energy, coszen, "numu")
+            numubar_flux = self._get_nominal_flux(
+                energy,
+                coszen,
+                "numubar",
+                location,
+                shield_key,
+                solar,
+                azimuth=azimuth,
+            ) * self._compute_sys_weight(energy, coszen, "numubar")
+            out1, out2 = self._normalize_pair(
+                numu_flux,
+                numubar_flux,
+                1.0 + self.sys["nu_nubar_ratio"],
+            )
+            return out1 if flavor == "numu" else out2
+
         nominal_flux = self._get_nominal_flux(
             energy,
             coszen,
@@ -113,10 +239,8 @@ class HondaFlux:
             solar,
             azimuth=azimuth,
         )
-        
-        weight = self._compute_sys_weight(energy, coszen, flavor)
 
-        return nominal_flux * weight
+        return nominal_flux * self._compute_sys_weight(energy, coszen, flavor)
     
     def set_sys(self, *args, **kwargs):
 
